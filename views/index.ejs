@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <title>XSS Demo + CSP (nonce)</title>
+
+  <!-- OK avec CSP : CSS servi depuis le même origin -->
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>XSS Vulnerable Form</h1>
+
+    <!-- Formulaire VULNÉRABLE (la vue result-unsafe.ejs réinjecte sans échapper) -->
+    <form action="/submit-unsafe" method="post" class="block">
+      <label for="u1">Entrer du texte (route vulnérable) :</label>
+      <input id="u1" name="text" class="wide" />
+      <button type="submit">Submit (UNSAFE)</button>
+    </form>
+
+    <!-- Formulaire SAFE #1 (échappement EJS) -->
+    <form action="/submit-safe-ejs" method="post" class="block">
+      <label for="u2">Entrer du texte (échappé EJS) :</label>
+      <input id="u2" name="text" class="wide" />
+      <button type="submit">Submit (SAFE - EJS)</button>
+    </form>
+
+    <!-- Formulaire SAFE #2 (sanitize-html) -->
+    <form action="/submit-safe-sanitize" method="post" class="block">
+      <label for="u3">Entrer du texte (sanitize-html) :</label>
+      <input id="u3" name="text" class="wide" />
+      <button type="submit">Submit (SAFE - sanitize)</button>
+    </form>
+
+    <p class="hint">
+      Essayez par ex. :
+      <code>&lt;script&gt;alert('XSS')&lt;/script&gt;</code>
+      ou
+      <code>&lt;img src=x onerror=alert(1)&gt;</code>
+    </p>
+
+    <section class="block">
+      <h2>Liens “1-clic” pour la démo</h2>
+      <ul>
+        <li><a href="/echo-unsafe?q=%3Cscript%3Ealert('XSS')%3C%2Fscript%3E">UNSAFE (doit tenter un popup — bloqué par CSP si active)</a></li>
+        <li><a href="/echo-safe-ejs?q=%3Cscript%3Ealert('XSS')%3C%2Fscript%3E">SAFE – EJS (affiché en texte)</a></li>
+        <li><a href="/echo-safe-sanitize?q=%3Cscript%3Ealert('XSS')%3C%2Fscript%3E">SAFE – sanitize (balises supprimées)</a></li>
+      </ul>
+    </section>
+
+    <hr />
+
+    <h2>CSP (Nonce) – Démonstration rapide</h2>
+    <p class="hint">Ouvrez la console du navigateur :</p>
+
+<h2>CSP – 2 scripts autorisés (nonce + hash)</h2>
+
+<!-- A) ✅ Autorisé via NONCE -->
+<script nonce="<%= cspNonce %>">console.log('NONCE OK');</script>
+
+<!-- B) ✅ Autorisé via HASH (contenu EXACT, une seule ligne) -->
+<script>console.log('HASH OK');</script>
+
+<!-- C) ❌ Doit être BLOQUÉ (ni nonce ni hash) -->
+<script>console.log('BLOQUE');</script>
+
+
+    <noscript>
+      <p class="hint">JavaScript est désactivé — la démo CSP nécessite JS.</p>
+    </noscript>
+  </main>
+</body>
+</html>
